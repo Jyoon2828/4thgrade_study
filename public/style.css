@@ -36,3 +36,16 @@ dialog{width:min(640px,calc(100vw - 24px));max-height:88dvh;border:1px solid #d4
  .choose-list .apply-choice{flex-basis:70px}
  .previewactions .button{min-height:44px}
 }
+
+.student-link{color:var(--green);font-weight:700;text-align:left;text-decoration:underline;text-underline-offset:3px;padding:6px 2px}
+.student-link:hover{color:var(--deep)}
+.student-records .paneltop{padding-bottom:15px}
+.subject-record{padding:18px 20px;border-top:1px solid var(--line)}
+.subject-record:first-of-type{border-top:0}
+.subject-record-head,.subject-actions{display:flex;align-items:center;gap:9px}
+.subject-record-head{justify-content:space-between;flex-wrap:wrap}
+.subject-record-head h3{margin:0;font-size:1.04rem}
+.subject-actions .subject-copy{min-height:38px;padding:6px 13px;color:var(--green);border-color:#a8c1b2}
+.subject-paragraph{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;margin:10px 0 0}
+.subject-empty{color:var(--sub);font-size:.9rem;margin:8px 0 0}
+@media(max-width:700px){.subject-record{padding:15px}.subject-actions .subject-copy{min-height:44px}}

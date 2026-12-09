@@ -2,7 +2,7 @@
 const icons={book:'M3 4.5c3.3-.9 6.1-.3 9 1.5 2.9-1.8 5.7-2.4 9-1.5v14c-3.6-.8-6.4-.2-9 1.5-2.6-1.7-5.4-2.3-9-1.5z M12 6v14',pen:'M4 20l4.6-1 11.8-11.8a2 2 0 0 0-3.6-3.6L5 15.4z M14.5 6l3.6 3.6 M4 21h16',books:'M3 4h4v16H3z M9 4h4v16H9z M15 5l3.5-1 3.8 15.5-3.6 1z',grid:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',users:'M16 20v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M14 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M17 4a3.5 3.5 0 0 1 0 6.5 M20 20v-2a4 4 0 0 0-2.5-3.7',device:'M3 4h18v13H3z M7 21h10 M12 17v4',school:'M3 21V10h5 M16 10h5v11H3 M8 21V7l4-4 4 4v14 M10.5 21v-5h3v5 M12 9v2',download:'M12 3v12 M7 11l5 5 5-5 M4 15v5h16v-5',menu:'M3 6h18 M3 12h18 M3 18h18',x:'M6 6l12 12 M18 6L6 18',left:'M14 5l-7 7 7 7',right:'M10 5l7 7-7 7',list:'M8 5h12 M8 12h12 M8 19h12 M3 5h.4 M3 12h.4 M3 19h.4',note:'M5 3h10l4 4v14H5z M14 3v5h5 M8 12h8 M8 16h6',info:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0 M12 11v6 M12 7v.3',copy:'M8 8h12v13H8z M5 16H3V3h12v2',check:'M4 12l5 5L20 6',trash:'M4 6h16 M9 6V3h6v3 M6 6l1 14h10l1-14 M10 10v6 M14 10v6',more:'M6 9l6 6 6-6',refresh:'M20 8a8 8 0 1 0 .5 7 M20 3v5h-5',plus:'M12 4v16 M4 12h16'};
 function icon(name){return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[name]+'"/></svg>'}
 const $=id=>document.getElementById(id), esc=xml;
-const LV=['잘함','보통','노력요함'], titles={write:'교과 기록 작성',bank:'예시문 자료실',progress:'학급 입력 현황'},descs={write:'평가 수준을 누른 뒤, 학생에게 맞는 예시문을 골라 적용하세요.',bank:'평가 기준과 문장 예시를 함께 살펴보고, 관찰한 모습에 맞는 표현을 찾아보세요.',progress:'학생별로 입력한 평가 수를 확인하고, 이어서 작성할 과목을 선택하세요.'};
+const LV=['잘함','보통','노력요함'], titles={write:'교과 기록 작성',bank:'예시문 자료실',progress:'학급 입력 현황',student:'학생별 기록 현황'},descs={write:'평가 수준을 누른 뒤, 학생에게 맞는 예시문을 골라 적용하세요.',bank:'평가 기준과 문장 예시를 함께 살펴보고, 관찰한 모습에 맞는 표현을 찾아보세요.',progress:'학생 이름을 누르면 학기별 특기사항을, 과목의 숫자를 누르면 평가 입력 화면을 엽니다.',student:'학기를 고른 뒤 과목별 특기사항을 확인하고 나이스에 붙여넣을 문장을 복사하세요.'};
 const WORKBOOK_EXAMPLES_PER_LEVEL=12;
 const KEY='geohak.grade4.records.2026.v1',byId=Object.fromEntries(ITEMS.map(x=>[x.id,x]));
 function emptyState(){return {version:1,className:'4학년 3반',students:Array.from({length:19},(_,i)=>({id:i+1,name:''})),records:{},edits:{}}}
@@ -61,9 +61,9 @@ function render(){
  $('pageTitle').textContent=$('breadcrumb').textContent=titles[page];$('intro').textContent=descs[page];showStorage();
  const i=data.students.findIndex(x=>x.id===sid);
  $('filters').innerHTML='<div class="scope"><div class="scopeleft"><div class="segment" aria-label="학기">'+[1,2].map(t=>'<button data-term="'+t+'" aria-pressed="'+(term===t)+'" class="'+(term===t?'active':'')+'">'+t+'학기</button>').join('')+'</div></div>'+
- (page==='write'?'<div class="studentbar"><label for="student">학생</label><button class="chev" data-action="prev" aria-label="이전 학생" '+(i===0?'disabled':'')+'>'+icon('left')+'</button><select id="student">'+data.students.map(st=>'<option value="'+st.id+'" '+(st.id===sid?'selected':'')+'>'+esc(studentLabel(st))+'</option>').join('')+'</select><button class="chev" data-action="next" aria-label="다음 학생" '+(i===data.students.length-1?'disabled':'')+'>'+icon('right')+'</button></div>':page==='bank'?'<button class="button outline" data-action="bankexport">'+icon('download')+'예시문 엑셀</button>':'<span class="small">'+esc(data.className)+' · '+data.students.length+'명</span>')+'</div>'+
- (page!=='progress'?'<div class="chips" aria-label="교과">'+termsSubjects(term).map(s=>'<button data-sub="'+s+'" aria-pressed="'+(s===subject)+'" class="'+(s===subject?'active':'')+'">'+labelSubject(s)+'</button>').join('')+'</div>':'');
- if(page==='write')writeView();else if(page==='bank')bankView();else progressView();
+ ((page==='write'||page==='student')?'<div class="studentbar"><label for="student">학생</label><button class="chev" data-action="prev" aria-label="이전 학생" '+(i===0?'disabled':'')+'>'+icon('left')+'</button><select id="student">'+data.students.map(st=>'<option value="'+st.id+'" '+(st.id===sid?'selected':'')+'>'+esc(studentLabel(st))+'</option>').join('')+'</select><button class="chev" data-action="next" aria-label="다음 학생" '+(i===data.students.length-1?'disabled':'')+'>'+icon('right')+'</button></div>':page==='bank'?'<button class="button outline" data-action="bankexport">'+icon('download')+'예시문 엑셀</button>':'<span class="small">'+esc(data.className)+' · '+data.students.length+'명</span>')+'</div>'+
+ ((page==='write'||page==='bank')?'<div class="chips" aria-label="교과">'+termsSubjects(term).map(s=>'<button data-sub="'+s+'" aria-pressed="'+(s===subject)+'" class="'+(s===subject?'active':'')+'">'+labelSubject(s)+'</button>').join('')+'</div>':'');
+ if(page==='write')writeView();else if(page==='bank')bankView();else if(page==='student')studentView();else progressView();
 }
 function writeView(){const items=itemsFor(),n=tally(sid,items);$('view').innerHTML='<div class="columns"><section class="panel"><div class="paneltop"><div class="headrow"><h2><span class="headingicon">'+icon('list')+'</span>'+subject+' 평가 항목</h2><span class="count">'+n+' / '+items.length+' 입력</span></div><div class="progressline"><span style="width:'+n/items.length*100+'%"></span></div><button class="mini batchbtn" data-action="batch" '+(n===items.length?'disabled':'')+'>'+icon('list')+'미입력 항목 이어서 선택</button></div><div class="rows">'+items.map(it=>{
  const r=eff(sid,it),open=expanded.has(it.id);
@@ -126,7 +126,30 @@ function resumeClearedDraft(){
  if(edit(sid,term,subject)?.cleared)delete data.edits[sid][term+'-'+subject];
 }
 function bankView(){const it=byId[bankId];$('view').innerHTML='<div class="banklayout"><section class="panel"><div class="paneltop"><h2 style="font-size:1.05rem">'+subject+' 평가 항목</h2></div><div class="bankitems">'+itemsFor().map(t=>'<button class="'+(t.id===bankId?'active':'')+'" data-bank="'+t.id+'"><small>'+esc(t.area)+'</small>'+esc(t.short)+'</button>').join('')+'</div></section><section class="panel"><div class="paneltop"><div class="headrow"><h2>'+esc(it.short)+'</h2><span class="count">'+LV[bankLv]+' 예시문 '+it.sentences[bankLv].length+'개</span></div><p class="subtitle">'+esc(it.unit)+' · '+esc(it.area)+'</p></div><div class="bankbody"><div class="levels">'+LV.map((s,i)=>'<button class="lev'+i+(i===bankLv?' active':'')+'" data-banklv="'+i+'" aria-pressed="'+(i===bankLv)+'">'+s+'</button>').join('')+'</div><div class="rubric"><strong>'+LV[bankLv]+' 평가 기준</strong>'+esc(it.rubric[bankLv])+'</div><details class="reference"><summary>평가 요소와 성취기준</summary>'+reference(it,bankLv)+'</details>'+listChoices(it,bankLv,false)+'</div></section></div>'}
-function progressView(){const subs=termsSubjects(term);$('view').innerHTML='<section class="panel"><div class="paneltop"><div class="headrow"><h2><span class="headingicon">'+icon('grid')+'</span>'+term+'학기 학생별 입력 현황</h2><span class="count">'+ITEMS.filter(it=>it.term===term).length+'개 평가</span></div><p class="subtitle">각 칸은 입력한 평가 수 / 전체 평가 수입니다. 칸을 누르면 해당 기록으로 이동합니다.</p></div><div class="tablewrap"><table class="gridtable"><thead><tr><th>학생</th>'+subs.map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody>'+data.students.map(st=>'<tr><th>'+esc(studentLabel(st))+'</th>'+subs.map(s=>{const its=itemsFor(term,s),n=tally(st.id,its);return '<td><button class="tablelink '+(n===its.length?'full':n?'some':'')+'" data-student="'+st.id+'" data-goto="'+s+'" aria-label="'+esc(studentLabel(st))+' '+s+' '+n+'개 입력">'+n+' / '+its.length+'</button></td>'}).join('')+'</tr>').join('')+'</tbody></table></div></section>'}
+function progressView(){const subs=termsSubjects(term);$('view').innerHTML='<section class="panel"><div class="paneltop"><div class="headrow"><h2><span class="headingicon">'+icon('grid')+'</span>'+term+'학기 학생별 입력 현황</h2><span class="count">'+ITEMS.filter(it=>it.term===term).length+'개 평가</span></div><p class="subtitle">학생 이름은 특기사항 모아보기, 과목의 숫자는 입력한 평가 수 / 전체 평가 수입니다.</p></div><div class="tablewrap"><table class="gridtable"><thead><tr><th>학생</th>'+subs.map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody>'+data.students.map(st=>'<tr><th scope="row"><button type="button" class="student-link" data-profile="'+st.id+'" aria-label="'+esc(studentLabel(st))+' 특기사항 보기">'+esc(studentLabel(st))+'</button></th>'+subs.map(s=>{const its=itemsFor(term,s),n=tally(st.id,its);return '<td><button class="tablelink '+(n===its.length?'full':n?'some':'')+'" data-student="'+st.id+'" data-goto="'+s+'" aria-label="'+esc(studentLabel(st))+' '+s+' '+n+'개 입력">'+n+' / '+its.length+'</button></td>'}).join('')+'</tr>').join('')+'</tbody></table></div></section>'}
+function studentView(){
+ const subjects=termsSubjects(term);
+ const displayName=studentLabel(student());
+ let written=0;
+ const rows=subjects.map(s=>{
+  const text=finalText(sid,term,s);
+  const hasText=Boolean(text.trim());
+  if(hasText)written++;
+  const name=labelSubject(s);
+  const target=esc(displayName+' '+term+'학기 '+name);
+  const note=edit(sid,term,s)?.cleared?'종합 문단을 삭제했습니다.':'작성된 특기사항이 없습니다.';
+  return '<article class="subject-record" aria-label="'+esc(name)+' 특기사항">'+
+   '<div class="subject-record-head"><h3>'+esc(name)+'</h3><div class="subject-actions">'+
+   '<button type="button" class="mini" data-student="'+sid+'" data-goto="'+esc(s)+'" aria-label="'+target+' 기록 작성 화면 열기">'+(hasText?'기록 열기':'기록 작성')+'</button>'+
+   '<button type="button" class="button outline subject-copy" data-copy-subject="'+esc(s)+'" aria-label="'+target+' 특기사항 복사"'+(hasText?'':' disabled')+'>'+icon('copy')+'복사</button>'+
+   '</div></div><p class="'+(hasText?'subject-paragraph':'subject-empty')+'">'+esc(hasText?text:note)+'</p></article>';
+ });
+ $('view').innerHTML='<section class="panel student-records"><div class="paneltop">'+
+  '<div class="headrow"><h2>'+esc(displayName)+' · '+term+'학기 특기사항</h2>'+
+  '<button type="button" class="mini" data-page="progress">학급 목록</button></div>'+
+  '<p class="subtitle">특기사항을 작성한 과목 '+written+' / '+subjects.length+'개</p></div>'+
+  rows.join('')+'</section>';
+}
 function modal(title,body){$('dialogTitle').textContent=title;$('dialogBody').innerHTML=body;if(!$('dialog').open)$('dialog').showModal();$('dialog').scrollTop=0}
 function closeDialog(){chooser=null;$('dialog').close()}
 $('dialog').addEventListener('cancel',()=>{chooser=null});
@@ -167,7 +190,7 @@ function applyChoice(index){
  toast(message);
 }
 function editModal(){const t=finalText(sid,term,subject),gen=auto(sid,term,subject);modal('종합 문단 수정','<p class="small">'+esc(studentLabel(student()))+' · '+term+'학기 '+subject+'</p><label class="observed">성취수준 및 특기사항<textarea id="finalField" rows="7" maxlength="32000">'+esc(t)+'</textarea></label><details class="reference"><summary>현재 평가로 구성한 초안과 비교</summary><p style="white-space:pre-wrap">'+esc(gen||'입력한 평가가 없습니다.')+'</p><button class="textbtn" data-action="filldraft">이 초안으로 바꾸기</button></details><div class="footeract"><button class="button outline" data-action="close">취소</button><button class="button primary" data-action="savefinal">문단 저장</button></div>')}
-async function copyText(t){try{await navigator.clipboard.writeText(t);toast('문장을 복사했습니다.')}catch{const a=document.createElement('textarea');a.value=t;($('dialog').open?$('dialogBody'):document.body).append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();if(ok)toast('문장을 복사했습니다.');else modal('문장 복사','<p class="small">아래 문장을 선택해 복사하세요.</p><textarea rows="6">'+esc(t)+'</textarea>')}}
+async function copyText(t,message='문장을 복사했습니다.'){try{await navigator.clipboard.writeText(t);toast(message)}catch{const a=document.createElement('textarea');a.value=t;($('dialog').open?$('dialogBody'):document.body).append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();if(ok)toast(message);else modal('문장 복사','<p class="small">아래 문장을 선택해 복사하세요.</p><textarea rows="6">'+esc(t)+'</textarea>')}}
 function rosterModal(){rosterDraft=structuredClone(data.students);modal('학급 명단 관리','<label class="blocklabel">학급 이름<input type="text" id="classInput" maxlength="40" value="'+esc(data.className)+'"></label><p class="small" style="margin-top:10px">번호만으로 기록할 수 있습니다. 이름을 입력하면 두 학기에 함께 적용됩니다.</p><div id="rosterList" class="rosterlist"></div><button class="button outline" data-action="add">'+icon('plus')+'학생 추가</button><div class="footeract"><button class="button outline" data-action="close">취소</button><button class="button primary" data-action="saveroster">명단 저장</button></div><div class="backupbar"><span class="small">전체 기록 백업</span><button class="textbtn" data-action="backup">JSON 저장</button><button class="textbtn" data-action="import">백업 불러오기</button><input type="file" id="importfile" accept=".json,application/json" hidden></div>');rosterList()}
 function rosterList(){$('rosterList').innerHTML=rosterDraft.map(st=>'<div class="rosterrow"><label for="st'+st.id+'">'+st.id+'번</label><input id="st'+st.id+'" data-name="'+st.id+'" type="text" maxlength="40" value="'+esc(st.name)+'" placeholder="이름 (선택)"><button class="iconbtn" data-remove="'+st.id+'" aria-label="'+st.id+'번 명단에서 제외">'+icon('trash')+'</button></div>').join('')}
 function exportModal(){modal('기록 내보내기','<p class="small">종합 문단과 평가별 입력 수준, 선택 문장, 교사 관찰 기록을 필요한 범위로 저장합니다.</p><div class="formgrid"><label class="blocklabel">학기<select id="exportTerm"><option value="1">1학기</option><option value="2">2학기</option><option value="both">1·2학기 전체</option></select></label><label class="blocklabel">학생<select id="exportStudents"><option value="all">학급 전체 ('+data.students.length+'명)</option><option value="one">현재 학생 · '+esc(studentLabel(student()))+'</option></select></label></div><label class="blocklabel">과목<select id="exportSub"></select></label><label class="blocklabel" style="margin-top:12px">포함할 내용<select id="exportDepth"><option value="detail">종합 문단과 평가별 입력 내역</option><option value="final">종합 문단만</option></select></label><div class="formatrow">'+[['hwpx','한글 HWPX'],['xlsx','엑셀 XLSX'],['xls','엑셀 XLS']].map(([v,l],i)=>'<label><input type="radio" name="format" value="'+v+'" '+(!i?'checked':'')+'>'+l+'</label>').join('')+'</div><p id="exportHelp" class="small"></p><div id="exportErr" role="alert" class="formerr"></div><div class="footeract"><button class="button outline" data-action="close">닫기</button><button class="button primary" data-action="runexport">'+icon('download')+'다운로드</button></div>');$('exportTerm').value=String(term);exportSubjects()}
@@ -187,6 +210,12 @@ document.addEventListener('click',e=>{
  if(d.page){page=d.page;$('sidebar').classList.remove('open');render();return}
  if(d.term){term=Number(d.term);changeScope();return}
  if(d.sub){subject=d.sub;changeScope();return}
+ if(d.profile){page='student';switchStudent(Number(d.profile));window.scrollTo(0,0);return}
+ if(d.copySubject){
+  const paragraph=finalText(sid,term,d.copySubject);
+  if(paragraph.trim())copyText(paragraph,labelSubject(d.copySubject)+' 특기사항을 복사했습니다.');
+  return;
+ }
  if(d.goto){sid=Number(d.student);subject=d.goto;page='write';changeScope();window.scrollTo(0,0);return}
  if(d.level!==undefined){choose(byId[d.id],Number(d.level));return}
  if(d.bulk!==undefined){
