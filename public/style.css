@@ -49,3 +49,10 @@ dialog{width:min(640px,calc(100vw - 24px));max-height:88dvh;border:1px solid #d4
 .subject-paragraph{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;margin:10px 0 0}
 .subject-empty{color:var(--sub);font-size:.9rem;margin:8px 0 0}
 @media(max-width:700px){.subject-record{padding:15px}.subject-actions .subject-copy{min-height:44px}}
+
+.activity-chips{margin-top:8px;align-items:center}
+.activity-chips strong{font-size:.9rem;color:var(--muted);margin-right:4px}
+.source-heading,.activity-section{font-size:.98rem;color:#285640;margin:20px 0 4px}
+.source-heading span{font-size:.84rem;font-weight:500;margin-left:5px}
+.activity-section{background:#edf3ec;margin:0;padding:13px 20px;border-top:1px solid var(--line)}
+.activity-meta{margin:5px 0 0}.activity-prompt{margin:12px 0}
