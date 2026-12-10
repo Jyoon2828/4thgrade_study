@@ -24,7 +24,39 @@ function readRecords(raw){
    if(r.level!==null&&r.sentence===undefined)r.sentence=LEGACY_SENTENCES[id][r.level][r.pick];
   }
  }
+ recoverPendingChoices(d);
  return d;
+}
+function recordLine(r){
+ if(!r)return '';
+ const note=r.note.trim(),sentence=r.level===null?'':r.sentence;
+ if(r.mode==='replace'&&note)return note;
+ return [sentence,r.mode==='append'?note:''].filter(Boolean).join(' ');
+}
+function appendLine(text,addition){
+ if(!addition||text.includes(addition))return text;
+ return text?text+(/\s$/.test(text)?'':' ')+addition:addition;
+}
+function recoverPendingChoices(state){
+ // Older versions kept the original automatic draft in source. Recover additions
+ // only when removing the new items exactly reconstructs that saved draft.
+ for(const [id,edits] of Object.entries(state.edits)){
+  for(const [scope,saved] of Object.entries(edits)){
+   if(saved.choiceSync===1||saved.cleared||!saved.text)continue;
+   const records=state.records[id]||{};
+   const entries=ITEMS.filter(it=>it.term+'-'+it.subject===scope)
+    .map(it=>({record:records[it.id],text:recordLine(records[it.id])})).filter(e=>e.text);
+   const draft=entries.map(e=>e.text).join(' ');
+   if(draft===saved.source)continue;
+   const previous=entries.filter(e=>saved.source.includes(e.text));
+   if(previous.map(e=>e.text).join(' ')!==saved.source)continue;
+   const added=entries.filter(e=>!previous.includes(e));
+   if(!added.length||added.some(e=>e.record.level===null||(e.record.mode==='replace'&&e.record.note.trim())))continue;
+   for(const e of added)saved.text=appendLine(saved.text,e.text);
+   saved.source=draft;
+   saved.choiceSync=1;
+  }
+ }
 }
 let data=emptyState(), storageIssue='', safeToSave=true, persisted=null;
 try{const raw=localStorage.getItem(KEY);persisted=raw;if(raw)data=readRecords(raw)}catch(e){storageIssue='기존 기록을 읽지 못했습니다. 복구용 백업을 불러오거나 다른 브라우저에서 열어 주세요.';safeToSave=false}
@@ -53,7 +85,7 @@ const chosen=r=>r.level===null?'':r.sentence;
 function currentBankIndex(it,level,r){
  return r.level===level?it.sentences[level].indexOf(r.sentence):-1;
 }
-function line(id,it){const r=eff(id,it),n=r.note.trim(),v=chosen(r);if(r.mode==='replace'&&n)return n;return [v,r.mode==='append'?n:''].filter(Boolean).join(' ')}
+function line(id,it){return recordLine(eff(id,it))}
 const auto=(id,t,s)=>itemsFor(t,s).map(it=>line(id,it)).filter(Boolean).join(' ');
 const edit=(id,t,s)=>data.edits[id]?.[t+'-'+s];
 const finalText=(id,t,s)=>edit(id,t,s)?.text??auto(id,t,s);
@@ -121,6 +153,9 @@ function listChoices(it,lv,apply){
  const selectedIndex=apply?currentBankIndex(it,lv,eff(sid,it)):-1;
  const indices=it.sentences[lv].map((_,index)=>index),added=it.addedCounts?.[lv]||0;
  const groups=added?[indices.slice(0,added),indices.slice(added)]:[indices];
+ const saved=apply&&edit(sid,term,subject);
+ const r=apply&&eff(sid,it);
+ const usesNote=apply&&r.mode==='replace'&&Boolean(r.note.trim());
  if(apply){
   const first=selectedIndex>=0?selectedIndex:least(it,lv);
   const group=groups.find(entries=>entries.includes(first));
@@ -129,9 +164,10 @@ function listChoices(it,lv,apply){
  }
  const renderRow=index=>{
   const sentence=it.sentences[lv][index];
-  const selected=selectedIndex===index;
+  const wasPicked=selectedIndex===index;
+  const selected=wasPicked&&(!saved||usesNote||saved.text.includes(sentence));
   const button=apply
-   ? '<button type="button" class="apply-choice" data-pick="'+index+'" aria-pressed="'+selected+'">'+(selected?icon('check')+'선택됨':'적용')+'</button>'
+   ? '<button type="button" class="apply-choice" data-pick="'+index+'" aria-pressed="'+Boolean(selected)+'">'+(selected?icon('check')+'선택됨':wasPicked?'다시 적용':'적용')+'</button>'
    : '<button data-copyitem="'+it.id+'" data-index="'+index+'">복사</button>';
   return '<li class="'+(selected?'selected':'')+'"><small class="candno">'+String(index+1).padStart(2,'0')+'</small><span>'+esc(sentence)+'</span>'+button+'</li>';
  };
@@ -150,7 +186,7 @@ function storeParagraph(value){
  data.edits[sid]??={};
  if(!text)data.edits[sid][key]={text:'',source:'',cleared:true};
  else if(text===source)delete data.edits[sid][key];
- else data.edits[sid][key]={text,source};
+ else data.edits[sid][key]={text,source,choiceSync:1};
 }
 function resumeClearedDraft(){
  if(edit(sid,term,subject)?.cleared)delete data.edits[sid][term+'-'+subject];
@@ -208,21 +244,55 @@ function advanceChoice(){
  }
  closeDialog();
 }
+function uniqueLineStart(text,value){
+ if(!value)return -1;
+ const start=text.indexOf(value);
+ if(start<0||text.indexOf(value,start+1)!==-1)return -1;
+ const end=start+value.length;
+ return (!start||/\s/.test(text[start-1]))&&(end===text.length||/\s/.test(text[end]))?start:-1;
+}
+function mergeChoice(it,previous,previousSentence,previousDraft){
+ const saved=edit(sid,it.term,it.subject);
+ if(!saved)return;
+ const r=eff(sid,it),next=recordLine(r);
+ if(saved.cleared){
+  // Explicitly applying one item after deletion starts with that item alone.
+  storeParagraph(next);
+  return;
+ }
+ if(!(r.mode==='replace'&&r.note.trim())){
+  let oldText=previous,replacement=next;
+  let start=uniqueLineStart(saved.text,oldText);
+  if(start<0&&previousSentence){
+   oldText=previousSentence;replacement=chosen(r);
+   start=uniqueLineStart(saved.text,oldText);
+  }
+  if(start>=0&&oldText!==replacement){
+   const before=saved.text.slice(0,start),after=saved.text.slice(start+oldText.length);
+   if(before.includes(replacement)||after.includes(replacement)){
+    const tail=before.endsWith(' ')&&after.startsWith(' ')?after.slice(1):after;
+    saved.text=(before+tail).trim();
+   }else saved.text=before+replacement+after;
+  }else if(start<0)saved.text=appendLine(saved.text,next);
+ }
+ if(saved.source===previousDraft)saved.source=auto(sid,it.term,it.subject);
+ saved.choiceSync=1;
+}
 function applyChoice(index){
  if(!chooser)return;
  const {it,level}=chooser;
  if(!Number.isInteger(index)||!it.sentences[level][index])return;
  const r=record(it);
+ const previous=recordLine(r),previousSentence=chosen(r),previousDraft=auto(sid,it.term,it.subject);
  r.level=level;
  r.pick=index;
  r.sentence=it.sentences[level][index];
- resumeClearedDraft();
+ mergeChoice(it,previous,previousSentence,previousDraft);
  save();
  expanded.add(it.id);
  editorView();
  advanceChoice();
- const message=edit(sid,term,subject)?'평가 초안에 적용했습니다. ‘문단 수정’에서 직접 작성한 문단과 비교할 수 있습니다.':
-  r.mode==='replace'&&r.note.trim()?'예시문을 저장했습니다. 종합 문단에는 이 항목의 관찰 기록을 사용합니다.':'선택한 예시문을 적용했습니다.';
+ const message=r.mode==='replace'&&r.note.trim()?'예시문을 저장했습니다. 이 항목은 관찰 기록으로 대체하도록 설정되어 있습니다.':'선택한 예시문을 종합 문단에 반영했습니다.';
  toast(message);
 }
 function editModal(){const activity=isActivity(subject),t=finalText(sid,term,subject),gen=auto(sid,term,subject);modal('종합 문단 수정','<p class="small">'+esc(studentLabel(student()))+' · '+term+'학기 '+subject+'</p><label class="observed">'+(activity?esc(subject)+' 특기사항':'성취수준 및 특기사항')+'<textarea id="finalField" rows="7" maxlength="32000">'+esc(t)+'</textarea></label><details class="reference"><summary>현재 '+(activity?'활동':'평가')+'로 구성한 초안과 비교</summary><p style="white-space:pre-wrap">'+esc(gen||'입력한 내용이 없습니다.')+'</p><button class="textbtn" data-action="filldraft">이 초안으로 바꾸기</button></details><div class="footeract"><button class="button outline" data-action="close">취소</button><button class="button primary" data-action="savefinal">문단 저장</button></div>')}
